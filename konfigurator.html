@@ -20,8 +20,8 @@ button{background:var(--acc);border:0;font-weight:700;cursor:pointer}
 <label>Ваш напис<input id="text" value="Кава" maxlength="30"></label>
 <label>Шрифт<select id="font"></select></label>
 <label>Висота великої літери<select id="size"></select></label>
-<label>Колір<select id="color"><option value="#1c1c1e">Чорний матовий</option><option value="#050506">Чорний глянцевий</option></select></label>
-<label>Виконання<select id="kind"><option value="">Суцільні літери</option><option value="led">З підсвіткою (ціна за запитом)</option></select></label>
+<label>Колір<select id="color"><option value="#1c1c1e">Чорний матовий (+15 грн за літеру)</option><option value="#050506">Чорний глянцевий</option></select></label>
+<label>Виконання<select id="kind"><option value="">Суцільні літери</option><option value="led">З підсвіткою (проєкт у розробці)</option></select></label>
 </div>
 <div id="price" aria-live="polite"></div><div id="info"></div><p id="warn"></p>
 <p>Ціна орієнтовна. Потрібен більший розмір, логотип чи зворотний дзвінок? Залиште телефон і напишіть нам.</p>
@@ -55,8 +55,8 @@ async function draw(){
   if($('kind').value)t.style.filter='drop-shadow(0 0 30px #ffb347)';
   svg.append(t);const b=t.getBBox();
   svg.setAttribute('viewBox',`${b.x-60} ${b.y-60} ${b.width+120} ${b.height+120}`);
-  const led=!!$('kind').value, total=chars.length*PRICES[cm];
-  $('price').textContent=!chars.length?'Введіть напис':led?'Ціна за запитом':`≈ ${total} грн`;
+  const led=!!$('kind').value, total=chars.length*(PRICES[cm]+($('color').selectedIndex===0?15:0));
+  $('price').textContent=!chars.length?'Введіть напис':led?'Проєкт у розробці':`≈ ${total} грн`;
   $('info').textContent=chars.length?`Знаків: ${chars.length}. Орієнтовна ширина напису: ${Math.round(w)} см.`:'';
   const cyr=name==='Times New Roman MT'&&/\p{Script=Cyrillic}/u.test(text);
   $('send').disabled=cyr;
