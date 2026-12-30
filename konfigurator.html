@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конфігуратор об’ємних літер — KSS 3DPrint</title>
+<meta name="description" content="Введіть напис, оберіть шрифт і висоту об’ємних літер та одразу побачте орієнтовну ціну.">
+<style>
+:root{--bg:#F8FAFC;--line:#E2E8F0;--ink:#0F172A;--ink2:#475569;--acc:#F97316}
+*{box-sizing:border-box}body{margin:0;font-family:Montserrat,Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+main{max-width:960px;margin:auto;padding:20px}h1{font-size:1.6rem}a{color:var(--ink)}
+#wall{background:#e9e4da;border-radius:12px;min-height:220px;padding:16px;display:flex;align-items:center}
+svg{width:100%;height:220px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0}
+label{display:block;font-weight:600;font-size:.9rem}
+input,select,button{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+button{background:var(--acc);border:0;font-weight:700;cursor:pointer}
+#price{font-size:2rem;font-weight:800}#warn{color:#9a3412;font-weight:600}
+</style></head><body><main>
+<a href="/">На головну</a><h1>Конфігуратор об’ємних літер</h1>
+<div id="wall"><svg id="svg" role="img" aria-label="Попередній вигляд напису"></svg></div>
+<div class="g">
+<label>Ваш напис<input id="text" value="Кава" maxlength="30"></label>
+<label>Шрифт<select id="font"></select></label>
+<label>Висота великої літери<select id="size"></select></label>
+<label>Колір<select id="color"><option value="#1c1c1e">Чорний матовий</option><option value="#050506">Чорний глянцевий</option></select></label>
+<label>Виконання<select id="kind"><option value="">Суцільні літери</option><option value="led">З підсвіткою (ціна за запитом)</option></select></label>
+</div>
+<div id="price" aria-live="polite"></div><div id="info"></div><p id="warn"></p>
+<p>Ціна орієнтовна. Потрібен більший розмір, логотип чи зворотний дзвінок? Залиште телефон і напишіть нам.</p>
+<div class="g"><label>Ваш телефон (необов’язково)<input id="phone" type="tel" placeholder="+380"></label>
+<label>&nbsp;<button id="send">Надіслати запит у Telegram</button></label></div>
+</main>
+<script>
+// Ціни за один знак, грн. Змінюйте тут.
+const PRICES={5:49,10:98,15:167,20:256,23:345};
+const BED=240, TG='https://t.me/Serjio_kss';
+const FONTS={'Rubik':'Rubik-Bold','Montserrat':'Montserrat-Bold','Lobster':'Lobster-Regular','Playfair Display':'PlayfairDisplay-Bold','Comfortaa':'Comfortaa-Bold','Unbounded':'Unbounded-Bold','Times New Roman MT':'TimesNewRomanMTStd-Bold'};
+const $=id=>document.getElementById(id), ctx=document.createElement('canvas').getContext('2d');
+for(const n in FONTS){$('font').add(new Option(n==='Times New Roman MT'?n+' (лише латиниця)':n,n));if(FONTS[n]){const f=new FontFace('k '+n,`url(fonts/${FONTS[n]}.ttf)`);document.fonts.add(f);}}
+for(const s in PRICES)$('size').add(new Option(s+' см',s));
+$('size').value=15;
+let summary='';
+async function draw(){
+  const name=$('font').value, fam=FONTS[name]?`'k ${name}'`:'serif', font=`700 1000px ${fam}`;
+  const text=$('text').value.trim(), cm=+$('size').value;
+  try{await document.fonts.load(font,text||'Н')}catch(e){}
+  if(text!==$('text').value.trim()||name!==$('font').value)return;
+  ctx.font=font;
+  const mm=cm*10/ctx.measureText('Н').actualBoundingBoxAscent;
+  const chars=[...text].filter(c=>c.trim()), big=new Set();
+  for(const c of chars){const m=ctx.measureText(c);
+    if((m.actualBoundingBoxLeft+m.actualBoundingBoxRight)*mm>BED||(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)*mm>BED)big.add(c);}
+  const all=ctx.measureText(text||' '), w=(all.actualBoundingBoxLeft+all.actualBoundingBoxRight)*mm/10;
+  const svg=$('svg');svg.textContent='';
+  const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+  t.textContent=text;t.setAttribute('style',`font:${font};fill:${$('color').value};visibility:${name==='Times New Roman MT'&&/\p{Script=Cyrillic}/u.test(text)?'hidden':'visible'}`);
+  if($('kind').value)t.style.filter='drop-shadow(0 0 30px #ffb347)';
+  svg.append(t);const b=t.getBBox();
+  svg.setAttribute('viewBox',`${b.x-60} ${b.y-60} ${b.width+120} ${b.height+120}`);
+  const led=!!$('kind').value, total=chars.length*PRICES[cm];
+  $('price').textContent=!chars.length?'Введіть напис':led?'Ціна за запитом':`≈ ${total} грн`;
+  $('info').textContent=chars.length?`Знаків: ${chars.length}. Орієнтовна ширина напису: ${Math.round(w)} см.`:'';
+  const cyr=name==='Times New Roman MT'&&/\p{Script=Cyrillic}/u.test(text);
+  $('send').disabled=cyr;
+  if(cyr){$('price').textContent='';$('info').textContent='';}
+  $('warn').textContent=cyr?'Цей шрифт приймає лише латинські літери. Введіть напис латиницею або оберіть інший шрифт.':big.size?`Літери ${[...big].join(', ')} не вміщуються на стіл принтера цілими. Оберіть меншу висоту або напишіть нам.`:'';
+  summary=`Запит на літери: «${text}», шрифт ${name}, висота ${cm} см, ${$('color').selectedOptions[0].text}, ${$('kind').selectedOptions[0].text}. ${$('price').textContent}`;
+}
+['text','font','size','color','kind'].forEach(i=>$(i).addEventListener('input',draw));
+$('send').onclick=()=>{const p=$('phone').value.trim();open(TG+'?text='+encodeURIComponent(summary+(p?`. Передзвоніть: ${p}`:'')),'_blank')};
+draw();
+</script></body></html>
