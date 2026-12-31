@@ -83,6 +83,10 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font-size:22px;color:var(--acc);transition:transform .2s;flex:none}
 details[open] summary::after{transform:rotate(45deg)}
 details p{padding:0 20px 18px;color:var(--ink2);font-size:15px}
+/* calculator banner */
+.calc{padding:0 0 32px}.calcbox{display:grid;grid-template-columns:minmax(0,320px) 1fr;gap:32px;align-items:center;border:2px solid var(--acc)}
+.calcbox img{display:block;width:100%;height:auto;border-radius:12px}.calcbox h2{margin-bottom:12px}.calcbox p{margin-bottom:22px;font-size:17px}
+@media(max-width:720px){.calcbox{grid-template-columns:1fr;gap:18px}}
 /* footer */
 footer{background:var(--ink);color:#fff;padding:64px 0 40px;margin-top:40px}
 footer h2{margin-bottom:10px}
@@ -117,6 +121,12 @@ footer p{color:#CBD5E1;max-width:520px}
       <a class="btn ghost" id="hSecondary" href="#portfolio"></a>
     </div>
   </div>
+
+  <section class="calc"><div class="wrap"><div class="card calcbox">
+    <a href="/konfigurator"><img src="images/calc-logo.jpg" alt="3D-калькулятор літер та вивісок" width="640" height="640" loading="lazy"></a>
+    <div><h2>Розрахуйте свою вивіску онлайн</h2><p>Введіть напис, оберіть шрифт і висоту літер та одразу побачте орієнтовну ціну.</p>
+    <a class="btn" href="/konfigurator">Відкрити 3D-калькулятор →</a></div>
+  </div></div></section>
 
   <section><div class="wrap"><h2 id="servicesTitle"></h2><div class="grid g4" id="services"></div></div></section>
   <section id="portfolio"><div class="wrap"><h2 id="portfolioTitle"></h2><div class="grid g3" id="works"></div></div></section>
