@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="images/calc-icon.png">
+<link rel="apple-touch-icon" href="images/calc-icon.png">
 <title>Конфігуратор об’ємних літер — KSS 3DPrint</title>
 <meta name="description" content="Введіть напис, оберіть шрифт і висоту об’ємних літер та одразу побачте орієнтовну ціну.">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -18,7 +20,7 @@ button{background:var(--acc);border:0;font-weight:700;cursor:pointer}
 main{position:relative;z-index:1}
 .home{display:inline-block;background:#F97316;color:#fff;font-weight:700;text-decoration:none;padding:11px 20px;border-radius:10px}
 .home:hover{background:#EA580C}button{color:#fff}
-.top{display:flex;align-items:center;gap:16px;margin-top:16px}.top img{border-radius:14px;border:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:16px;margin:16px 0 14px}.top img{border-radius:14px;border:1px solid var(--line)}
 </style></head><body><canvas id="bg" aria-hidden="true"></canvas><main>
 <a class="home" href="/">← На головну</a><div class="top"><img src="images/calc-logo.jpg" alt="3D-калькулятор KSS_3DPrint" width="110" height="110"><h1>Конфігуратор об’ємних літер</h1></div>
 <div id="wall"><svg id="svg" role="img" aria-label="Попередній вигляд напису"></svg></div>
@@ -28,20 +30,27 @@ main{position:relative;z-index:1}
 <label>Висота великої літери<select id="size"></select></label>
 <label>Колір<select id="color"><option value="#1c1c1e">Чорний матовий (+15 грн за літеру)</option><option value="#050506">Чорний глянцевий</option></select></label>
 <label>Виконання<select id="kind"><option value="">Суцільні літери</option><option value="led">З підсвіткою (проєкт у розробці)</option></select></label>
+<label>Товщина виробу<select id="depth"><option value="5">5 мм</option><option value="10">10 мм</option><option value="15" selected>15 мм</option><option value="20">20 мм</option></select></label>
 </div>
 <div id="price" aria-live="polite"></div><div id="info"></div><p id="warn"></p>
 <p>Ціна орієнтовна. Потрібен більший розмір, логотип чи зворотний дзвінок? Залиште телефон і напишіть нам.</p>
 <div class="g"><label>Ваш телефон (необов’язково)<input id="phone" type="tel" placeholder="+380"></label>
 <label>&nbsp;<button id="send">Надіслати запит у Telegram</button></label></div>
 </main>
+<script src="weights.js"></script>
 <script>
 // Ціни за один знак, грн. Змінюйте тут.
-const PRICES={5:49,10:98,15:167,20:256,23:345};
+// товщина, мм : {висота, см : ціна}
+const PRICES={
+ 5:{5:14.99,10:46.99,15:97.05,20:164.99,23:232.35},
+ 10:{5:23.45,10:65.25,15:127.80,20:210.65,23:290.75},
+ 15:{5:31.90,10:83.25,15:155.90,20:249.96,23:341.75},
+ 20:{5:40.49,10:100.30,15:177.50,20:285.65,23:387.20}};
 const BED=240, TG='https://t.me/Serjio_kss';
-const FONTS={'Rubik':'Rubik-Bold','Montserrat':'Montserrat-Bold','Lobster':'Lobster-Regular','Playfair Display':'PlayfairDisplay-Bold','Comfortaa':'Comfortaa-Bold','Unbounded':'Unbounded-Bold','Times New Roman MT':'TimesNewRomanMTStd-Bold'};
+const FONTS={'Rubik':'Rubik-Bold','Montserrat':'Montserrat-Bold','Lobster':'Lobster-Regular','Playfair Display':'PlayfairDisplay-Bold','Comfortaa':'Comfortaa-Bold','Unbounded':'Unbounded-Bold','Tinos':'Tinos-Bold'};
 const $=id=>document.getElementById(id), ctx=document.createElement('canvas').getContext('2d');
-for(const n in FONTS){$('font').add(new Option(n==='Times New Roman MT'?n+' (лише латиниця)':n,n));if(FONTS[n]){const f=new FontFace('k '+n,`url(fonts/${FONTS[n]}.ttf)`);document.fonts.add(f);}}
-for(const s in PRICES)$('size').add(new Option(s+' см',s));
+for(const n in FONTS){$('font').add(new Option(n,n));if(FONTS[n]){const f=new FontFace('k '+n,`url(fonts/${FONTS[n]}.ttf)`);document.fonts.add(f);}}
+for(const s in PRICES[15])$('size').add(new Option(s+' см',s));
 $('size').value=15;
 let summary='';
 async function draw(){
@@ -57,20 +66,20 @@ async function draw(){
   const all=ctx.measureText(text||' '), w=(all.actualBoundingBoxLeft+all.actualBoundingBoxRight)*mm/10;
   const svg=$('svg');svg.textContent='';
   const t=document.createElementNS('http://www.w3.org/2000/svg','text');
-  t.textContent=text;t.setAttribute('style',`font:${font};fill:${$('color').value};visibility:${name==='Times New Roman MT'&&/\p{Script=Cyrillic}/u.test(text)?'hidden':'visible'}`);
+  t.textContent=text;t.setAttribute('style',`font:${font};fill:${$('color').value}`);
   if($('kind').value)t.style.filter='drop-shadow(0 0 30px #ffb347)';
   svg.append(t);const b=t.getBBox();
   svg.setAttribute('viewBox',`${b.x-60} ${b.y-60} ${b.width+120} ${b.height+120}`);
-  const led=!!$('kind').value, total=chars.length*(PRICES[cm]+($('color').selectedIndex===0?15:0));
-  $('price').textContent=!chars.length?'Введіть напис':led?'Проєкт у розробці':`≈ ${total} грн`;
+  const led=!!$('kind').value, total=chars.reduce((sum,c)=>sum+Math.round(PRICES[$('depth').value][cm]*(WEIGHTS[name][c]??1)*100)/100+($('color').selectedIndex===0?15:0),0);
+  $('price').textContent=!chars.length?'Введіть напис':led?'Проєкт у розробці':`≈ ${total.toLocaleString('uk-UA',{minimumFractionDigits:Number.isInteger(+total.toFixed(2))?0:2,maximumFractionDigits:2})} грн`;
   $('info').textContent=chars.length?`Знаків: ${chars.length}. Орієнтовна ширина напису: ${Math.round(w)} см.`:'';
-  const cyr=name==='Times New Roman MT'&&/\p{Script=Cyrillic}/u.test(text);
+  const cyr=false;
   $('send').disabled=cyr;
   if(cyr){$('price').textContent='';$('info').textContent='';}
   $('warn').textContent=cyr?'Цей шрифт приймає лише латинські літери. Введіть напис латиницею або оберіть інший шрифт.':big.size?`Літери ${[...big].join(', ')} не вміщуються на стіл принтера цілими. Оберіть меншу висоту або напишіть нам.`:'';
-  summary=`Запит на літери: «${text}», шрифт ${name}, висота ${cm} см, ${$('color').selectedOptions[0].text}, ${$('kind').selectedOptions[0].text}. ${$('price').textContent}`;
+  summary=`Запит на літери: «${text}», шрифт ${name}, висота ${cm} см, товщина ${$('depth').value} мм, ${$('color').selectedOptions[0].text}, ${$('kind').selectedOptions[0].text}. ${$('price').textContent}`;
 }
-['text','font','size','color','kind'].forEach(i=>$(i).addEventListener('input',draw));
+['text','font','size','color','kind','depth'].forEach(i=>$(i).addEventListener('input',draw));
 $('send').onclick=()=>{const p=$('phone').value.trim();open(TG+'?text='+encodeURIComponent(summary+(p?`. Передзвоніть: ${p}`:'')),'_blank')};
 draw();
 /* Інтерактивна сітка частинок */
